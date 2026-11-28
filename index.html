@@ -31,7 +31,7 @@
    PICTURE: the year-by-year stacked bars (gift / cash / 529) beside the inputs, big headline result.
    COLOUR and TYPE: navy ground both themes, teal 529, blue cash, orange gifts, yellow for the headline; Red Hat Display 800 + Red Hat Text.
    LAYOUT: inputs column left, live result right; table and rules below; stacks under 900px. */
-:root{color-scheme:dark;--bg:#0b1433;--panel:#121d45;--line:#26346b;--ink:#eef1fb;--mute:#a6b0d6;--a529:#1aa6b0;--cash:#6f7ff2;--gap:#e8452c;--gift:#d08a2a;--sch:#d45fb0;--hi:#f7e463}
+:root{color-scheme:dark;--k0:#1aa6b0;--k1:#b06be0;--bg:#0b1433;--panel:#121d45;--line:#26346b;--ink:#eef1fb;--mute:#a6b0d6;--a529:#1aa6b0;--cash:#6f7ff2;--gap:#e8452c;--gift:#d08a2a;--sch:#d45fb0;--hi:#f7e463}
 :root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
@@ -203,7 +203,11 @@ td.tot{color:var(--hi);font-weight:600}
       <p class="lfind" id="lfind"></p>
       <div class="legend"><span><i class="sw" style="background:var(--a529)"></i>529 balance, both children (end of school year)</span><span><i class="sw" style="background:var(--cash)"></i>Total cash outlay that year</span></div>
       <div class="fig" id="lfig"><svg id="lsvg" role="img" aria-label="Line chart of combined 529 balance and total cash outlay by year"></svg></div>
-      <p class="drag" style="margin-top:8px">Hover or tap a year for each child's balance. Future dollars; the table below has every number.</p>
+      <h3 style="margin:26px 0 6px">Each child's 529 balance</h3>
+      <p class="lfind" id="kfind"></p>
+      <div class="legend" id="klegend"></div>
+      <div class="fig" id="kfig"><svg id="ksvg" role="img" aria-label="Line chart of each child's 529 balance by year"></svg></div>
+      <p class="drag" style="margin-top:8px">End-of-school-year balances in future dollars; hover or tap a year for details. A drop to $0 with the sibling's line jumping means the leftover moved to the sibling.</p>
     </div>
     <h2 style="margin-top:28px">Same inputs, each strategy</h2>
     <div class="scroll"><table class="cmp"><thead><tr><th>Strategy</th><th>From 529</th><th>Cash required</th><th>Peak year</th><th>Tax credits</th><th>529 left</th></tr></thead><tbody id="cmp"></tbody></table></div>
@@ -428,36 +432,45 @@ function setTab(t){tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.
   $('tab-bars').hidden=t!=='bars';$('tab-line').hidden=t!=='line';try{localStorage.setItem(KEY+'.tab',t)}catch(e){}if(t==='line')drawLine()}
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
 $('tb-bars').parentElement.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){setTab(tab==='bars'?'line':'bars');$('tb-'+tab).focus()}});
-/* line chart */
-const lsvg=$('lsvg');let lgeo=null;
+/* line charts */
 function niceMax(v){if(v<=0)return 1000;const e=10**Math.floor(Math.log10(v)),m=v/e;return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*e}
-function drawLine(){const R=window.__R;if(!R||$('tab-line').hidden)return;
-  const W=lsvg.clientWidth,H=lsvg.clientHeight;if(!W||!H)return;const narrow=W<520;
-  const ys=R.rows.map(r=>r.y),bal=R.rows.map(r=>r.bal.reduce((a,b)=>a+b,0)),cash=R.rows.map(r=>r.cash),n=ys.length;
-  const L=narrow?46:60,Rp=narrow?12:84,T=14,B=30,pw=W-L-Rp,phh=H-T-B;
-  const mx=niceMax(Math.max(...bal,...cash)),step=mx/4;
-  const X=i=>L+(n>1?i*pw/(n-1):pw/2),Y=v=>T+phh-(v/mx)*phh;
-  let g='';
-  for(let k=0;k<=4;k++){const v=k*step,y=Y(v);g+=`<line x1="${L}" x2="${L+pw}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y+4}" text-anchor="end" fill="var(--mute)" font-size="12">${fk(v)}</text>`}
+function lineChart(svg,ys,series,tipFn){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;const narrow=W<520,n=ys.length;
+  const L=narrow?46:60,Rp=narrow?12:96,T=14,B=30,pw=W-L-Rp,phh=H-T-B;
+  const mx=niceMax(Math.max(0,...series.flatMap(s=>s.v)));
+  const X=i=>L+(n>1?i*pw/(n-1):pw/2),Y=v=>T+phh-(v/mx)*phh;let g='';
+  for(let k=0;k<=4;k++){const v=k*mx/4,y=Y(v);g+=`<line x1="${L}" x2="${L+pw}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-8}" y="${y+4}" text-anchor="end" fill="var(--mute)" font-size="12">${fk(v)}</text>`}
   const every=Math.max(1,Math.ceil(n*(narrow?34:44)/pw));
-  ys.forEach((y,i)=>{if(i%every===0||i===n-1&&i%every>every/2)g+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" fill="var(--mute)" font-size="12">${narrow?"'"+String(y).slice(2):y}</text>`});
-  const path=a=>a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)).join('');
-  g+=`<path d="${path(bal)}" fill="none" stroke="var(--a529)" stroke-width="2" stroke-linejoin="round"/><path d="${path(cash)}" fill="none" stroke="var(--cash)" stroke-width="2" stroke-linejoin="round"/>`;
-  if(!narrow){let yb=Y(bal[n-1]),yc=Y(cash[n-1]);if(Math.abs(yb-yc)<16){if(yb<yc){yb-=8;yc+=8}else{yb+=8;yc-=8}}
-    g+=`<text x="${L+pw+8}" y="${yb+4}" fill="var(--ink)" font-size="12">529 ${fk(bal[n-1])}</text><text x="${L+pw+8}" y="${yc+4}" fill="var(--ink)" font-size="12">Cash ${fk(cash[n-1])}</text>`}
-  g+=`<g id="lhov"></g><rect x="${L}" y="${T}" width="${pw}" height="${phh}" fill="transparent" id="lhit"/>`;
-  lsvg.innerHTML=g;lgeo={X,Y,L,pw,n,ys,bal,cash,T,phh};
-  const pb=bal.indexOf(Math.max(...bal)),pc=cash.indexOf(Math.max(...cash)),out=R.rows.findIndex((r,i)=>i>pb&&bal[i]<0.5);
-  $('lfind').textContent=`Combined 529s peak at ${fmt(bal[pb])} in ${ys[pb]}`+(out>=0?` and run out in ${ys[out]}`:`, with ${fmt(bal[n-1])} left at the end`)+`. Cash outlay peaks at ${fmt(cash[pc])} in ${ys[pc]}.`;
+  ys.forEach((y,i)=>{if(i%every===0)g+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" fill="var(--mute)" font-size="12">${narrow?"'"+String(y).slice(2):y}</text>`});
+  series.forEach(s=>{g+=`<path d="${s.v.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)).join('')}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round"/>`});
+  if(!narrow){const labs=series.map(s=>({s,y:Math.min(Y(s.v[n-1]),T+phh-4)})).sort((a,b)=>b.y-a.y);
+    for(let k=1;k<labs.length;k++)if(labs[k-1].y-labs[k].y<16)labs[k].y=labs[k-1].y-16;
+    labs.forEach(({s,y})=>{g+=`<text x="${L+pw+8}" y="${y+4}" fill="var(--ink)" font-size="12">${esc(s.lab)} ${fk(s.v[n-1])}</text>`})}
+  g+=`<g class="hov"></g><rect x="${L}" y="${T}" width="${pw}" height="${phh}" fill="transparent"/>`;
+  svg.innerHTML=g;svg._geo={X,Y,L,pw,n,T,phh,series,tipFn};
 }
-function lhover(e){if(!lgeo)return;const rc=lsvg.getBoundingClientRect(),x=e.clientX-rc.left,{X,Y,L,pw,n,ys,bal,cash,T,phh}=lgeo;
-  const i=Math.max(0,Math.min(n-1,Math.round((x-L)/(n>1?pw/(n-1):1))));const r=window.__R.rows[i];
-  $('lhov').innerHTML=`<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${T+phh}" stroke="var(--mute)" stroke-dasharray="3 3"/><circle cx="${X(i)}" cy="${Y(bal[i])}" r="5" fill="var(--a529)" stroke="var(--bg)" stroke-width="2"/><circle cx="${X(i)}" cy="${Y(cash[i])}" r="5" fill="var(--cash)" stroke="var(--bg)" stroke-width="2"/>`;
-  tip.innerHTML=`<b>${ys[i]}–${String(ys[i]+1).slice(2)}</b><br>Cash outlay ${fmt(cash[i])}<br>529 balance ${fmt(bal[i])}`+window.__names.map((nm,k)=>`<br>&nbsp;&nbsp;${nm}: ${fmt(r.bal[k])}${r.moved[k]>0.5?' → '+window.__names[1-k]:''}`).join('');
-  tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+14)+'px'}
-lsvg.addEventListener('pointermove',lhover);lsvg.addEventListener('pointerdown',lhover);
-lsvg.addEventListener('pointerleave',()=>{tip.style.display='none';const h=$('lhov');if(h)h.innerHTML=''});
-const lro=new ResizeObserver(()=>drawLine());lro.observe($('lfig'));
+function hoverLC(e){const svg=e.currentTarget,G=svg._geo;if(!G)return;const rc=svg.getBoundingClientRect(),{X,Y,L,pw,n,T,phh,series,tipFn}=G;
+  const i=Math.max(0,Math.min(n-1,Math.round((e.clientX-rc.left-L)/(n>1?pw/(n-1):1))));
+  svg.querySelector('.hov').innerHTML=`<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${T+phh}" stroke="var(--mute)" stroke-dasharray="3 3"/>`+series.map(s=>`<circle cx="${X(i)}" cy="${Y(s.v[i])}" r="5" fill="${s.c}" stroke="var(--bg)" stroke-width="2"/>`).join('');
+  tip.innerHTML=tipFn(i);tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+14)+'px'}
+function leaveLC(e){tip.style.display='none';const hv=e.currentTarget.querySelector('.hov');if(hv)hv.innerHTML=''}
+const lsvg=$('lsvg'),ksvg=$('ksvg');
+[lsvg,ksvg].forEach(s=>{s.addEventListener('pointermove',hoverLC);s.addEventListener('pointerdown',hoverLC);s.addEventListener('pointerleave',leaveLC)});
+function drawLine(){const R=window.__R;if(!R||$('tab-line').hidden)return;
+  const rows=R.rows,ys=rows.map(r=>r.y),n=ys.length,nm=window.__names,yr=i=>`${ys[i]}–${String(ys[i]+1).slice(2)}`;
+  const bal=rows.map(r=>r.bal.reduce((a,b)=>a+b,0)),cash=rows.map(r=>r.cash);
+  lineChart(lsvg,ys,[{v:bal,c:'var(--a529)',lab:'529'},{v:cash,c:'var(--cash)',lab:'Cash'}],
+    i=>`<b>${yr(i)}</b><br>Cash outlay ${fmt(cash[i])}<br>529 balance ${fmt(bal[i])}`+nm.map((x,k)=>`<br>&nbsp;&nbsp;${x}: ${fmt(rows[i].bal[k])}${rows[i].moved[k]>0.5?' → '+nm[1-k]:''}`).join(''));
+  const pb=bal.indexOf(Math.max(...bal)),pc=cash.indexOf(Math.max(...cash)),out=bal.findIndex((v,i)=>i>pb&&v<0.5);
+  $('lfind').textContent=`Combined 529s peak at ${fmt(bal[pb])} in ${ys[pb]}`+(out>=0?` and run out in ${ys[out]}`:`, with ${fmt(bal[n-1])} left at the end`)+`. Cash outlay peaks at ${fmt(cash[pc])} in ${ys[pc]}.`;
+  const kb=nm.map((x,k)=>rows.map(r=>r.bal[k]));
+  $('klegend').innerHTML=nm.map((x,k)=>`<span><i class="sw" style="background:var(--k${k})"></i>${x}'s 529</span>`).join('');
+  lineChart(ksvg,ys,nm.map((x,k)=>({v:kb[k],c:`var(--k${k})`,lab:s.kids[k].name||'Child'})),
+    i=>`<b>${yr(i)}</b>`+nm.map((x,k)=>{const r=rows[i],p=r.per[k];return `<br>${x}: ${fmt(r.bal[k])}`+(p?` <span style="opacity:.75">(drew ${fmt(p.d)})</span>`:'')+(r.moved[k]>0.5?`<br>&nbsp;&nbsp;${fmt(r.moved[k])} moves to ${nm[1-k]}`:'')}).join(''));
+  $('kfind').textContent=nm.map((x,k)=>{const v=kb[k],pk=v.indexOf(Math.max(...v)),o=v.findIndex((b,i)=>i>pk&&b<0.5);
+    return `${x}'s peaks at ${fmt(v[pk])} in ${ys[pk]}`+(o>=0?(o>0&&rows[o-1].moved[k]>0.5?`; its ${fmt(rows[o-1].moved[k])} leftover moves to ${nm[1-k]} after ${ys[o-1]}`:` and reaches $0 in ${ys[o]}`):`, ${fmt(v[n-1])} left at the end`)}).join('. ')+'.';
+}
+const lro=new ResizeObserver(()=>drawLine());lro.observe($('lfig'));lro.observe($('kfig'));
 $('bars').addEventListener('mousemove',e=>{
   const row=e.target.closest('.yr');if(!row){tip.style.display='none';return}
   const [y,k]=row.dataset.k.split('-').map(Number),r=window.__R.map[y],p=r&&r.per[k];if(!p){tip.style.display='none';return}
