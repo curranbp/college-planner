@@ -31,7 +31,7 @@
    PICTURE: the year-by-year stacked bars (gift / cash / 529) beside the inputs, big headline result.
    COLOUR and TYPE: navy ground both themes, teal 529, blue cash, orange gifts, yellow for the headline; Red Hat Display 800 + Red Hat Text.
    LAYOUT: inputs column left, live result right; table and rules below; stacks under 900px. */
-:root{color-scheme:dark;--bg:#0b1433;--panel:#121d45;--line:#26346b;--ink:#eef1fb;--mute:#a6b0d6;--a529:#1aa6b0;--cash:#6f7ff2;--gap:#e8452c;--gift:#d08a2a;--hi:#f7e463}
+:root{color-scheme:dark;--bg:#0b1433;--panel:#121d45;--line:#26346b;--ink:#eef1fb;--mute:#a6b0d6;--a529:#1aa6b0;--cash:#6f7ff2;--gap:#e8452c;--gift:#d08a2a;--sch:#d45fb0;--hi:#f7e463}
 :root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
@@ -72,7 +72,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .head{font-family:"Red Hat Display",sans-serif;font-weight:800;font-size:clamp(34px,5vw,56px);line-height:1.05;color:var(--hi);white-space:nowrap}
 .headlbl{margin:0 0 2px;font-size:15px;color:var(--mute)}
 .headsub{color:var(--mute);margin:4px 0 18px}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:22px}
 .k{border-top:2px solid var(--line);padding-top:8px}
 .k b{display:block;font:800 22px "Red Hat Display",sans-serif;white-space:nowrap}
 .k small{color:var(--mute);font-size:13px}
@@ -85,7 +85,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .track{position:relative;height:26px}
 .segs{display:flex;height:100%;gap:2px;width:100%}
 .segs i{display:block;height:100%;flex:none}
-.segs .f{background:var(--gift)}.segs .c{background:var(--cash)}.segs .a{background:var(--a529)}.segs .g{background:var(--gap)}
+.segs .s{background:var(--sch)}.segs .f{background:var(--gift)}.segs .c{background:var(--cash)}.segs .a{background:var(--a529)}.segs .g{background:var(--gap)}
 .sl{position:absolute;left:0;top:-9px;height:44px;margin:0;padding:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:ew-resize;min-height:0;border:0}
 .sl::-webkit-slider-runnable-track{background:transparent;height:44px}
 .sl::-moz-range-track{background:transparent;height:44px}
@@ -112,7 +112,7 @@ td.tot{color:var(--hi);font-weight:600}
 .cmp tr.on td{color:var(--hi)}
 .scroll{overflow-x:auto}
 .ti{width:112px;min-height:40px;padding:6px 8px;text-align:right;background:#0b1433;border-color:#3a4a8a}
-.ti.c{border-left:4px solid var(--cash)}.ti.f{border-left:4px solid var(--gift)}.ti.a{border-left:4px solid var(--a529)}
+.ti.c{border-left:4px solid var(--cash)}.ti.s{border-left:4px solid var(--sch)}.ti.f{border-left:4px solid var(--gift)}.ti.a{border-left:4px solid var(--a529)}
 .ti:hover{border-color:var(--mute)}
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;color:var(--mute)}
 .rules p{margin:6px 0 0}
@@ -128,6 +128,7 @@ td.tot{color:var(--hi);font-weight:600}
 .btn.pri{background:var(--a529);border-color:var(--a529);color:#04161a}
 .btn{font:600 14px "Red Hat Text",sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#0b1433;color:var(--ink);cursor:pointer}
 .note{font-size:13px;color:var(--mute)}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.yr{grid-template-columns:58px minmax(0,1fr) 96px;gap:8px}.ysum{margin-left:0}}
 
 </style>
@@ -186,7 +187,7 @@ td.tot{color:var(--hi);font-weight:600}
     <div class="head" id="head"></div>
     <p class="headsub" id="headsub"></p>
     <div class="kpis" id="kpis"></div>
-    <div class="legend"><span><i class="sw" style="background:var(--gift)"></i>Family gift</span><span><i class="sw" style="background:var(--cash)"></i>Paid from cash</span><span><i class="sw" style="background:var(--a529)"></i>Paid from 529</span></div>
+    <div class="legend"><span><i class="sw" style="background:var(--sch)"></i>Scholarship</span><span><i class="sw" style="background:var(--gift)"></i>Family gift</span><span><i class="sw" style="background:var(--cash)"></i>Paid from cash</span><span><i class="sw" style="background:var(--a529)"></i>Paid from 529</span></div>
     <p class="drag">Drag the white handle on any bar to set that year's cash; the 529 pays the rest. Right column: cash required that year, and the 529 balance left after it.</p>
     <div id="bars"></div>
     <h2 style="margin-top:28px">Same inputs, each strategy</h2>
@@ -197,7 +198,7 @@ td.tot{color:var(--hi);font-weight:600}
 
 <section class="band" style="padding-top:0"><div class="wrap">
   <h2>Year by year</h2>
-  <p class="drag" style="margin:0 0 10px">Edit any family gift, "from 529" or "from cash" amount. The other one adjusts to cover that year's bill, and the bars, balances and totals update with it.</p>
+  <p class="drag" style="margin:0 0 10px">Edit any scholarship, family gift, "from 529" or "from cash" amount. The other one adjusts to cover that year's bill, and the bars, balances and totals update with it.</p>
   <div class="scroll"><table class="stack" id="tbl"></table></div>
 </div></section>
 
@@ -208,6 +209,7 @@ td.tot{color:var(--hi);font-weight:600}
     <div><h3>Grad school</h3><p>Turn it on per child and set the start year, length and costs. 529 money can pay grad tuition and living costs too, and Spread evenly spreads each balance across undergrad and grad years. The AOTC covers only the first four undergrad years; grad tuition paid outside the 529 can earn the Lifetime Learning Credit instead: 20% of up to $10,000 per tax return per year, with the same income phase-out.</p></div>
     <div><h3>What a 529 can pay</h3><p>Tuition, fees, books, and room and board for students enrolled at least half-time. The planner assigns 529 money to room and board first so tuition stays available for the credit.</p></div>
     <div><h3>Strategies</h3><p><b>Spread evenly</b> draws each balance ÷ years remaining. <b>529 first</b> drains the 529 before using cash. <b>Your plan</b> lets you set the cash for each year yourself.</p></div>
+    <div><h3>Scholarships</h3><p>Enter a fixed amount per year for each child (it doesn't grow with inflation), with a separate amount for grad school, or edit any year in the table. Scholarships are applied to tuition first, before family gifts, cash or the 529. Tuition covered by a tax-free scholarship can't also count toward the AOTC or Lifetime Learning Credit, and the planner reduces the credit to match. If a scholarship leaves 529 money unused, you can withdraw up to the scholarship amount without the 10% penalty, though the earnings are still taxed.</p></div>
     <div><h3>Family gifts toward tuition</h3><p>A relative's gift is applied to tuition first, so it reduces what you pay before cash or the 529. Tuition a relative pays directly to the school is excluded from gift tax, and it still counts as non-529 tuition for the credit if you claim the student as a dependent. Enter a yearly default per child, or edit any year in the table.</p></div>
     <div><h3>Leftover 529 money</h3><p>You can change the beneficiary to a sibling, roll up to $35,000 lifetime into the student's Roth IRA (account open 15+ years, annual limits apply), or withdraw it with income tax plus a 10% penalty on the earnings.</p></div>
   </div>
@@ -232,7 +234,7 @@ const SAMPLE={base:2026,infl:4,ret529:5,strategy:'spread',roll:true,aotc:true,fi
 let s;
 try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!s||!s.kids)s=structuredClone(SAMPLE);
-if(!s.plan)s.plan={};if(!s.locks)s.locks={};if(s.strategy==='cash')s.strategy='spread';if(!s.gifts)s.gifts={};
+if(!s.plan)s.plan={};if(!s.locks)s.locks={};if(s.strategy==='cash')s.strategy='spread';if(!s.gifts)s.gifts={};if(!s.schols)s.schols={};
 const save=()=>{s.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}queuePush()};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -242,8 +244,8 @@ const HINTS={spread:'Each 529 pays its balance ÷ years left, so it lands near z
   first:'Each 529 covers as much as it can, as early as it can. Cash is only needed once a 529 runs dry.',
   custom:'You choose the cash for each child and year below; the 529 pays the rest of each bill.'};
 
-const GF=[['gradStart','Grad school starts','number'],['gradYears','Years of grad school','number'],['gradTuition','Grad tuition & fees / yr (today $)','number'],['gradRoom','Grad living, books / yr','number']];
-const KF=[['name','Name','text'],['start','Starts college (fall)','number'],['years','Years of school','number'],['tuition','Tuition & fees / yr (today $)','number'],['room','Room, board, books / yr','number'],['bal','529 balance now','number'],['contrib','529 contribution / yr','number'],['contribEnd','Contribute through year','number'],['gift','Family gift / yr toward tuition (today $)','number']];
+const GF=[['gradStart','Grad school starts','number'],['gradYears','Years of grad school','number'],['gradTuition','Grad tuition & fees / yr (today $)','number'],['gradRoom','Grad living, books / yr','number'],['gradSchol','Grad scholarship / yr (fixed $)','number']];
+const KF=[['name','Name','text'],['start','Starts college (fall)','number'],['years','Years of school','number'],['tuition','Tuition & fees / yr (today $)','number'],['room','Room, board, books / yr','number'],['bal','529 balance now','number'],['contrib','529 contribution / yr','number'],['contribEnd','Contribute through year','number'],['schol','Scholarship / yr (fixed $)','number'],['gift','Family gift / yr toward tuition (today $)','number']];
 function drawKids(){
   $('kids').innerHTML=s.kids.map((k,i)=>{return `<div class="panel"><h3><i class="sw" style="background:${i?'var(--mute)':'var(--ink)'};border-radius:50%"></i>Child ${i+1}</h3><div class="f">${
     KF.map(fld).join('')}<label class="chk full"><input type="checkbox" id="k${i}_grad" data-k="${i}" data-f="grad" ${k.grad?'checked':''}> Add grad school</label>${k.grad?GF.map(fld).join(''):''}</div></div>`;
@@ -264,16 +266,16 @@ function drawPlan(){
 }
 function drawBars(){
   const R=sim(s.strategy);let last=null;
-  const row=(y,i,first)=>{const id=y+'_'+i;return `<div class="yr${first?'':' cont'}" data-k="${y}-${i}"><div class="y">${first?y:''}<span class="who" id="bn_${id}"></span></div><div class="track"><div class="segs" id="bs_${id}"><i class="f"></i><i class="c"></i><i class="a"></i><i class="g"></i></div><input type="range" class="sl" id="sl_${id}" data-k="${y}-${i}" min="0" step="250" aria-label="Cash for ${esc(s.kids[i].name||'child')} in ${y}"></div><div class="tot"><span id="bc_${id}"></span><span class="who" id="bb_${id}"></span></div></div>`};
+  const row=(y,i,first)=>{const id=y+'_'+i;return `<div class="yr${first?'':' cont'}" data-k="${y}-${i}"><div class="y">${first?y:''}<span class="who" id="bn_${id}"></span></div><div class="track"><div class="segs" id="bs_${id}"><i class="s"></i><i class="f"></i><i class="c"></i><i class="a"></i><i class="g"></i></div><input type="range" class="sl" id="sl_${id}" data-k="${y}-${i}" min="0" step="250" aria-label="Cash for ${esc(s.kids[i].name||'child')} in ${y}"></div><div class="tot"><span id="bc_${id}"></span><span class="who" id="bb_${id}"></span></div></div>`};
   $('bars').innerHTML=R.rows.filter(r=>r.per.some(p=>p)).map(r=>{const ks=r.per.map((p,i)=>p?i:-1).filter(i=>i>=0);
     return ks.map((i,j)=>row(r.y,i,j===0)).join('')+(ks.length>1?`<div class="ysum" id="ysr_${r.y}"><span>${r.y} total cash, both students</span><label class="lkl"><input type="checkbox" class="lk" id="lk_${r.y}" data-y="${r.y}">Fix total</label><input type="number" class="yt" id="yt_${r.y}" data-y="${r.y}" step="500" min="0" aria-label="${r.y} total cash for both students"><b id="ys_${r.y}"></b></div>`:'')}).join('');
 }
 function drawTable(){
-  const R=sim(s.strategy),n=s.kids.length,cols=1+n*4+2+n;
+  const R=sim(s.strategy),n=s.kids.length,cols=1+n*5+2+n;
   $('tbl').innerHTML=`<thead><tr id="thr"></tr></thead><tbody>${R.rows.map(r=>{let t=`<td>${r.y}</td>`;
     r.per.forEach((p,i)=>{const id=r.y+'_'+i,nm=esc(s.kids[i].name||'child');
-      t+=p?`<td id="t_${r.y}_${1+i*4}"></td><td><input class="ti f" type="number" step="500" min="0" id="if_${id}" data-t="g" data-k="${r.y}-${i}" aria-label="${nm} family gift in ${r.y}"></td><td><input class="ti a" type="number" step="500" min="0" id="ia_${id}" data-t="a" data-k="${r.y}-${i}" aria-label="${nm} from 529 in ${r.y}"></td><td><input class="ti c" type="number" step="500" min="0" id="ic_${id}" data-t="c" data-k="${r.y}-${i}" aria-label="${nm} from cash in ${r.y}"></td>`:'<td></td><td></td><td></td><td></td>'});
-    for(let c=1+n*4;c<cols;c++)t+=`<td id="t_${r.y}_${c}"></td>`;
+      t+=p?`<td id="t_${r.y}_${1+i*5}"></td><td><input class="ti s" type="number" step="500" min="0" id="is_${id}" data-t="s" data-k="${r.y}-${i}" aria-label="${nm} scholarship in ${r.y}"></td><td><input class="ti f" type="number" step="500" min="0" id="if_${id}" data-t="g" data-k="${r.y}-${i}" aria-label="${nm} family gift in ${r.y}"></td><td><input class="ti a" type="number" step="500" min="0" id="ia_${id}" data-t="a" data-k="${r.y}-${i}" aria-label="${nm} from 529 in ${r.y}"></td><td><input class="ti c" type="number" step="500" min="0" id="ic_${id}" data-t="c" data-k="${r.y}-${i}" aria-label="${nm} from cash in ${r.y}"></td>`:'<td></td><td></td><td></td><td></td><td></td>'});
+    for(let c=1+n*5;c<cols;c++)t+=`<td id="t_${r.y}_${c}"></td>`;
     return `<tr>${t}</tr>`}).join('')}</tbody>`;
 }
 function seedCustom(){if(s.strategy==='custom')return;const R=sim(s.strategy);s.plan={};R.rows.forEach(r=>r.per.forEach((p,i)=>{if(p)s.plan[r.y+'-'+i]=Math.round(p.pc)}));s.strategy='custom';drawPlan()}
@@ -297,15 +299,16 @@ function sim(strategy){
   const def=strategy==='custom'?sim('spread').rows:null;
   const kids=s.kids.map(k=>{const end=kEnd(k),yrs=[];for(let y=+k.start;y<=end;y++)if(enr(k,y))yrs.push(y);return {...k,b:+k.bal,end,yrs}});
   const last=Math.max(...kids.map(k=>k.end)),ph=s.aotc?phase():0,g=1+s.infl/100;
-  const rows=[];const T={cost:0,p529:0,pcash:0,gap:0,cred:0,gift:0,peak:0,peakY:0};
+  const rows=[];const T={cost:0,p529:0,pcash:0,gap:0,cred:0,gift:0,sch:0,peak:0,peakY:0};
   for(let y=+s.base;y<=last;y++){
     kids.forEach(k=>{if(y<=k.contribEnd)k.b+= +k.contrib});
     const r={y,per:[],bal:[]};
     kids.forEach((k,i)=>{
       const e=enr(k,y);if(!e){r.per[i]=null;return}
       const gr=e.ph==='grad',f=g**(y-s.base),tu=(gr?+k.gradTuition:+k.tuition)*f,cost=tu+(gr?+k.gradRoom:+k.room)*f,idx=gr?99:e.idx;
-      const gk=y+'-'+i,gift=Math.max(0,Math.min(tu,gk in s.gifts?+s.gifts[gk]:(+k.gift||0)*f)),net=cost-gift;
-      const reserve=s.aotc&&ph>0&&idx<4?Math.max(0,Math.min(4000,tu)-gift):0,max529=Math.max(0,net-reserve);
+      const gk=y+'-'+i,schol=Math.max(0,Math.min(cost,gk in s.schols?+s.schols[gk]:(gr?+k.gradSchol:+k.schol)||0)),tuN=Math.max(0,tu-schol);
+      const gift=Math.max(0,Math.min(cost-schol,gk in s.gifts?+s.gifts[gk]:(+k.gift||0)*f)),net=cost-schol-gift;
+      const reserve=s.aotc&&ph>0&&idx<4?Math.max(0,Math.min(4000,tuN)-gift):0,max529=Math.max(0,net-reserve);
       let d,pc,gap,planned=null;
       if(strategy==='custom'){
         const key=y+'-'+i,dv=def[y-s.base].per[i];
@@ -316,12 +319,12 @@ function sim(strategy){
         d=Math.max(0,Math.min(want,max529,k.b));k.b-=d;
         pc=net-d;gap=0;
       }
-      const cr=idx<4?credit(Math.min(tu,cost-d))*ph:0;
-      r.per[i]={cost,gift,net,d,pc,gap,cr,tu,idx,planned,grad:gr,reserve:idx<4&&ph>0?Math.min(4000,tu):0};
-      T.cost+=cost;T.gift+=gift;T.p529+=d;T.pcash+=pc;T.gap+=gap;T.cred+=cr;
+      const cr=idx<4?credit(Math.min(tuN,cost-schol-d))*ph:0;
+      r.per[i]={cost,schol,gift,net,d,pc,gap,cr,tu,tuN,idx,planned,grad:gr,reserve:idx<4&&ph>0?Math.min(4000,tuN):0};
+      T.cost+=cost;T.sch+=schol;T.gift+=gift;T.p529+=d;T.pcash+=pc;T.gap+=gap;T.cred+=cr;
     });
-    {const gp=r.per.filter(p=>p&&p.grad),base=gp.reduce((a,p)=>a+Math.min(p.tu,p.cost-p.d),0);
-     if(base>0&&ph>0){const llc=0.2*Math.min(10000,base)*ph;gp.forEach(p=>{const c=llc*Math.min(p.tu,p.cost-p.d)/base;p.cr=c;T.cred+=c})}}
+    {const gp=r.per.filter(p=>p&&p.grad),base=gp.reduce((a,p)=>a+Math.min(p.tuN,p.cost-p.schol-p.d),0);
+     if(base>0&&ph>0){const llc=0.2*Math.min(10000,base)*ph;gp.forEach(p=>{const c=llc*Math.min(p.tuN,p.cost-p.schol-p.d)/base;p.cr=c;T.cred+=c})}}
     if(s.roll)kids.forEach((k,i)=>{const o=kids[1-i];if(y===k.end&&o&&o.end>y&&k.b>0){o.b+=k.b;k.b=0}});
     r.bal=kids.map(k=>k.b);
     kids.forEach(k=>{k.b*=1+s.ret529/100});
@@ -340,17 +343,17 @@ function render(){
   $('aotcHint').textContent=!s.aotc?'Credit not modelled.':ph===0?'At this income the AOTC is fully phased out, so no tuition is reserved for it.':ph<1?`Partial credit at this income: ${Math.round(ph*100)}% of the maximum.`:'Full credit at this income: up to $2,500 per student per year.';
   $('head').textContent=fmt(T.pcash);
   $('headsub').textContent=`Peak year ${T.peakY}–${String(T.peakY+1).slice(2)}: ${fmt(T.peak)}.`+(T.cred>0.5?` About ${fmt(T.cred)} in tax credits comes back at tax time.`:'')+(T.left>0.5?` ${fmt(T.left)} stays in the 529s.`:'')+' Future dollars.';
-  $('kpis').innerHTML=[['Total cost',T.cost],['From 529s',T.p529],['Cash required',T.pcash],['Family gifts',T.gift],['Tax credits',T.cred],['529 left over',T.left]].map(([l,v])=>`<div class="k"><small>${l}</small><b>${fk(v)}</b></div>`).join('');
+  $('kpis').innerHTML=[['Total cost',T.cost],['From 529s',T.p529],['Cash required',T.pcash],['Scholarships',T.sch],['Family gifts',T.gift],['Tax credits',T.cred],['529 left over',T.left]].map(([l,v])=>`<div class="k"><small>${l}</small><b>${fk(v)}</b></div>`).join('');
   const mx=Math.max(1,...R.rows.flatMap(r=>r.per.map(p=>p?p.cost:0))),act=document.activeElement;
   R.rows.forEach(r=>{const row=$('ysr_'+r.y);if(!row)return;const L=s.locks[r.y],on=L!=null;row.classList.toggle('on',on);$('lk_'+r.y).checked=on;
     const yt=$('yt_'+r.y);if(act!==yt)yt.value=Math.round(on?L:r.cash);
     $('ys_'+r.y).textContent=on&&Math.abs(r.cash-L)>0.5?`actual ${fmt(r.cash)}: a 529 ran out`:'';});
   R.rows.forEach(r=>r.per.forEach((p,i)=>{if(!p)return;const id=r.y+'_'+i,sg=$('bs_'+id);if(!sg)return;
-    const w=v=>v>0.5?(v/mx*100)+'%':'0',[fe,c,a,g]=sg.children;
+    const w=v=>v>0.5?(v/mx*100)+'%':'0',[se,fe,c,a,g]=sg.children;se.style.width=w(p.schol);
     fe.style.width=w(p.gift);c.style.width=w(p.pc);a.style.width=w(p.d);g.style.width=w(p.gap);
-    const vis=[fe,c,a,g].filter((el,k)=>[p.gift,p.pc,p.d,p.gap][k]>0.5);sg.style.gap=vis.length>1?'2px':'0';
-    [fe,c,a,g].forEach(el=>{const f=el===vis[0],l=el===vis[vis.length-1];el.style.borderRadius=`${f?4:0}px ${l?4:0}px ${l?4:0}px ${f?4:0}px`;el.style.display=vis.includes(el)?'block':'none'});
-    const sl=$('sl_'+id);sl.max=Math.round(p.net);sl.style.width=(p.net/mx*100)+'%';sl.style.left=p.gift>0.5?`calc(${p.gift/mx*100}% + 2px)`:'0';
+    const vis=[se,fe,c,a,g].filter((el,k)=>[p.schol,p.gift,p.pc,p.d,p.gap][k]>0.5);sg.style.gap=vis.length>1?'2px':'0';
+    [se,fe,c,a,g].forEach(el=>{const f=el===vis[0],l=el===vis[vis.length-1];el.style.borderRadius=`${f?4:0}px ${l?4:0}px ${l?4:0}px ${f?4:0}px`;el.style.display=vis.includes(el)?'block':'none'});
+    const sl=$('sl_'+id);sl.max=Math.round(p.net);sl.style.width=(p.net/mx*100)+'%';{const pre=p.schol+p.gift,nseg=(p.schol>0.5)+(p.gift>0.5);sl.style.left=pre>0.5?`calc(${pre/mx*100}% + ${nseg*2}px)`:'0'}
     if(act!==sl)sl.value=Math.round(s.strategy==='custom'?p.planned:p.pc);
     $('bn_'+id).textContent=(s.kids[i].name||'Child')+(p.grad?' · grad':'');
     $('bc_'+id).textContent='cash '+fk(p.pc);$('bb_'+id).textContent='529 left '+fk(r.bal[i]);
@@ -358,28 +361,28 @@ function render(){
   }));
   $('cmp').innerHTML=[['spread','Spread evenly'],['first','529 first'],['custom','Your plan']].map(([k,l])=>{const t=sim(k).T;
     return `<tr class="${k===s.strategy?'on':''}"><td>${l}${k===s.strategy?' (selected)':''}</td><td>${fk(t.p529)}</td><td>${fk(t.pcash)}</td><td>${fk(t.peak)} (${t.peakY})</td><td>${fk(t.cred)}</td><td>${fk(t.left)}</td></tr>`}).join('');
-  const head=['Year',...names.flatMap(n=>[n+' cost',n+' family gift',n+' from 529',n+' from cash']),'Total cash (all students)','Credit earned',...names.map(n=>n+' 529 end')];
+  const head=['Year',...names.flatMap(n=>[n+' cost',n+' scholarship',n+' family gift',n+' from 529',n+' from cash']),'Total cash (all students)','Credit earned',...names.map(n=>n+' 529 end')];
   const body=R.rows.map(r=>{const g=r.cash,cr=r.per.reduce((a,p)=>a+(p?p.cr:0),0);
-    return [r.y,...r.per.flatMap(p=>p?[p.cost,p.gift,p.d,p.pc]:['','','','']),g,cr,...r.bal]});
+    return [r.y,...r.per.flatMap(p=>p?[p.cost,p.schol,p.gift,p.d,p.pc]:['','','','','']),g,cr,...r.bal]});
   window.__csv=[head,...body.map(b=>b.map(v=>typeof v==='number'?Math.round(v):v))].map(x=>x.join(',')).join('\n');
   $('thr').innerHTML=head.map(x=>`<th>${x}</th>`).join('');
   document.querySelectorAll('#tbl td[data-l]').forEach(td=>delete td.dataset.l);
   body.forEach((b,ri)=>{const r=R.rows[ri];b.forEach((v,c)=>{if(!c)return;
-    const ki=Math.floor((c-1)/4),kc=(c-1)%4,inKid=c<=names.length*4;
-    if(inKid&&kc>0){const el=$(['','if_','ia_','ic_'][kc]+r.y+'_'+ki);if(el&&act!==el)el.value=Math.round(v);return}
+    const ki=Math.floor((c-1)/5),kc=(c-1)%5,inKid=c<=names.length*5;
+    if(inKid&&kc>0){const el=$(['','is_','if_','ia_','ic_'][kc]+r.y+'_'+ki);if(el&&act!==el)el.value=Math.round(v);return}
     const el=$('t_'+r.y+'_'+c);if(!el)return;
-    el.textContent=v===''?'':Math.abs(v)<0.5?'—':fmt(v);el.className=c===1+names.length*4?'tot':'';});});
+    el.textContent=v===''?'':Math.abs(v)<0.5?'—':fmt(v);el.className=c===1+names.length*5?'tot':'';});});
   if(s.strategy==='custom')R.rows.forEach(r=>r.per.forEach((p,i)=>{const e=$('pe_'+r.y+'_'+i);if(!p||!e)return;
-    const low=s.aotc&&p.reserve>0&&(p.cost-p.d)<p.reserve-0.5;
+    const low=s.aotc&&p.reserve>0&&(p.cost-p.schol-p.d)<p.reserve-0.5;
     e.className=low||p.pc>p.planned+0.5?'warn':'';
-    e.textContent=`of ${fk(p.cost)}${p.gift>0.5?' · gift '+fk(p.gift):''} · 529 pays ${fk(p.d)}`+(p.pc>p.planned+0.5?` · 529 ran out, cash adds ${fk(p.pc-p.planned)}`:low?' · under $4k loses credit':'');}));
+    e.textContent=`of ${fk(p.cost)}${p.schol>0.5?' · scholarship '+fk(p.schol):''}${p.gift>0.5?' · gift '+fk(p.gift):''} · 529 pays ${fk(p.d)}`+(p.pc>p.planned+0.5?` · 529 ran out, cash adds ${fk(p.pc-p.planned)}`:low?' · under $4k loses credit':'');}));
   R.map=Object.fromEntries(R.rows.map(r=>[r.y,r]));window.__R=R;window.__names=names;
 }
 
 document.addEventListener('input',e=>{
   const t=e.target;if(!t.id||t.id==='fillAll')return;
-  if(t.classList.contains('ti')){const [y,i]=t.dataset.k.split('-').map(Number),p=window.__R.map[y].per[i];if(t.dataset.t!=='g')seedCustom();
-    const v=Math.max(0,+t.value||0);if(t.dataset.t==='g')s.gifts[t.dataset.k]=v;else{s.plan[t.dataset.k]=t.dataset.t==='c'?v:Math.max(0,p.net-v);enforceLock(y,i)}save();render();return}
+  if(t.classList.contains('ti')){const [y,i]=t.dataset.k.split('-').map(Number),p=window.__R.map[y].per[i];if(t.dataset.t!=='g'&&t.dataset.t!=='s')seedCustom();
+    const v=Math.max(0,+t.value||0);if(t.dataset.t==='g')s.gifts[t.dataset.k]=v;else if(t.dataset.t==='s')s.schols[t.dataset.k]=v;else{s.plan[t.dataset.k]=t.dataset.t==='c'?v:Math.max(0,p.net-v);enforceLock(y,i)}save();render();return}
   if(t.classList.contains('sl')){seedCustom();s.plan[t.dataset.k]=+t.value;const [y,i]=t.dataset.k.split('-').map(Number);enforceLock(y,i);save();render();return}
   if(t.dataset.p){s.plan[t.dataset.p]=Math.max(0,+t.value||0);const [y,i]=t.dataset.p.split('-').map(Number);enforceLock(y,i);save();render();return}
   if(t.classList.contains('lk')){const y=+t.dataset.y;if(t.checked){seedCustom();s.locks[y]=Math.round(window.__R.map[y].cash);enforceLock(y,null)}else delete s.locks[y];save();render();return}
@@ -404,13 +407,13 @@ const tip=$('tip');
 $('bars').addEventListener('mousemove',e=>{
   const row=e.target.closest('.yr');if(!row){tip.style.display='none';return}
   const [y,k]=row.dataset.k.split('-').map(Number),r=window.__R.map[y],p=r&&r.per[k];if(!p){tip.style.display='none';return}
-  tip.innerHTML=`<b>${window.__names[k]}${p.grad?' (grad school)':''}, ${y}–${String(y+1).slice(2)}</b><br>Bill ${fmt(p.cost)}${p.gift>0.5?'<br>Family gift '+fmt(p.gift):''}<br>Cash ${fmt(p.pc)} · 529 ${fmt(p.d)}${p.gap>0.5?' · gap '+fmt(p.gap):''}<br>529 left after: ${fmt(r.bal[k])}${p.cr>0?'<br>Tax credit earned '+fmt(p.cr):''}`;
+  tip.innerHTML=`<b>${window.__names[k]}${p.grad?' (grad school)':''}, ${y}–${String(y+1).slice(2)}</b><br>Bill ${fmt(p.cost)}${p.schol>0.5?'<br>Scholarship '+fmt(p.schol):''}${p.gift>0.5?'<br>Family gift '+fmt(p.gift):''}<br>Cash ${fmt(p.pc)} · 529 ${fmt(p.d)}${p.gap>0.5?' · gap '+fmt(p.gap):''}<br>529 left after: ${fmt(r.bal[k])}${p.cr>0?'<br>Tax credit earned '+fmt(p.cr):''}`;
   tip.style.display='block';
   const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8);tip.style.left=x+'px';tip.style.top=(e.clientY+14)+'px';
 });
 $('bars').addEventListener('mouseleave',()=>tip.style.display='none');
 document.addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('ti'))return;render();
-  const [y,i]=t.dataset.k.split('-').map(Number),p=window.__R.map[y].per[i];t.value=Math.round(t.dataset.t==='c'?p.pc:t.dataset.t==='g'?p.gift:p.d)});
+  const [y,i]=t.dataset.k.split('-').map(Number),p=window.__R.map[y].per[i];t.value=Math.round(t.dataset.t==='c'?p.pc:t.dataset.t==='g'?p.gift:t.dataset.t==='s'?p.schol:p.d)});
 syncForm();drawPlan();drawBars();drawTable();render();
 
 /* ---------- cloud sync (Firebase, shared project with training-log) ---------- */
@@ -429,7 +432,7 @@ function setSync(){const el=$('sync'),b=$('syncBtn');
     ({ok:'Synced',saving:'Saving…',syncing:'Syncing…',offline:'Offline · changes sync when you’re back online',denied:'Sync blocked by database rules',error:'Sync problem · your changes are safe in this browser'}[syncState]||'Synced')+' · '+(user.email||'');
   b.hidden=fb===false;b.textContent=user?'Sign out':'Sign in to sync'}
 function syncErr(e){syncState=e&&e.code==='permission-denied'?'denied':'error';setSync()}
-function applyRemote(r){try{const n=JSON.parse(r.state);if(!n||!n.kids)return;s=n;if(!s.plan)s.plan={};if(!s.locks)s.locks={};if(!s.gifts)s.gifts={};s.updatedAt=r.updatedAt;
+function applyRemote(r){try{const n=JSON.parse(r.state);if(!n||!n.kids)return;s=n;if(!s.plan)s.plan={};if(!s.locks)s.locks={};if(!s.gifts)s.gifts={};if(!s.schols)s.schols={};s.updatedAt=r.updatedAt;
   try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}syncForm();drawPlan();drawBars();drawTable();render()}catch(e){}}
 function push(){return fb.F.setDoc(ref(),{state:JSON.stringify(s),updatedAt:s.updatedAt||Date.now(),v:1})}
 function queuePush(){if(!user||!fb)return;clearTimeout(pushT);syncState='saving';setSync();
