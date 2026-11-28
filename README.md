@@ -16,6 +16,12 @@ Open `index.html` in a browser (or the GitHub Pages site). Your inputs are saved
 - Can move a finished child's leftover 529 to the sibling.
 - Copies the year-by-year table to the clipboard as CSV.
 
+## Install on a phone
+
+On iPhone, open the GitHub Pages site in Safari, tap Share → **Add to Home Screen**. It opens full-screen with its own icon and works offline (cloud sync resumes when you're back online). Sign in once inside the installed app, since it keeps its own storage separate from Safari.
+
+When you change the app files, bump `VERSION` in `sw.js` so installed copies pick up the update.
+
 ## Cloud sync
 
 Sign in with the **Sign in to sync** button under the title to sync your plan across devices. It uses the same Firebase project as [training-log](https://github.com/curranbp/training-log), so the same email and password work for both. The plan is stored as one document at `users/{uid}/data/college`. When two devices disagree, the most recent edit wins. Sync only works from a web address Firebase allows (such as `curranbp.github.io`), not from a file opened straight off your computer.

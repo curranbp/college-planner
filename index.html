@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="College Plan">
+<meta name="theme-color" content="#0b1433">
 <title>Two-Kid College Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,6 +30,9 @@ h1{font-weight:800;font-size:clamp(32px,4.4vw,48px);line-height:1.05}
 h2{font-weight:800;font-size:24px;line-height:1.15;margin-bottom:12px}
 h3{font-weight:500;font-size:17px}
 .band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+header.band{padding-top:calc(clamp(24px,3.5vw,52px) + env(safe-area-inset-top))}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.dlg{padding-top:max(16px,env(safe-area-inset-top))}
 .wrap{max-width:1240px;margin:0 auto}
 .lede{color:var(--mute);max-width:68ch;margin:10px 0 0}
 .grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start}
@@ -428,6 +439,7 @@ $('authDlg').addEventListener('click',e=>{if(e.target.id==='authDlg')$('authDlg'
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('authDlg').hidden=true});
 $('authf').addEventListener('submit',e=>{e.preventDefault();doAuth('in')});
 document.querySelectorAll('[data-auth]').forEach(b=>b.addEventListener('click',()=>doAuth(b.dataset.auth)));
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 setSync();
 loadFb().then(({U,auth})=>U.onAuthStateChanged(auth,u=>{const was=user&&user.uid;user=u;if(u&&u.uid!==was)startSync();else if(!u)stopSync();setSync()})).catch(()=>{fb=false;setSync()});
 }
