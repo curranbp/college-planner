@@ -185,7 +185,8 @@ td.tot{color:var(--hi);font-weight:600}
       <div class="tools"><span class="note" style="align-self:center">Start from:</span><button class="btn sm" data-from="spread">Spread evenly</button><button class="btn sm" data-from="first">529 first</button></div>
       <div id="planRows"></div>
     </div>
-    <div class="bar2"><button class="btn" id="reset">Reset to sample</button><button class="btn" id="copy">Copy table as CSV</button></div>
+    <div class="bar2"><button class="btn" id="saveDef">Save as my defaults</button><button class="btn" id="reset">Reset to sample</button><button class="btn" id="copy">Copy table as CSV</button></div>
+    <p class="hint" id="defNote"></p>
   </section>
 
   <section aria-label="Results">
@@ -420,7 +421,15 @@ document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('[data-from]').forEach(b=>b.addEventListener('click',()=>fillFrom(b.dataset.from)));
 $('applyAll').addEventListener('click',()=>{const v=+$('fillAll').value;if(!(v>=0)||$('fillAll').value==='')return;
   const R=sim('custom');R.rows.forEach(r=>r.per.forEach((p,i)=>{if(p)s.plan[r.y+'-'+i]=v}));enforceAll();save();drawPlan();render()});
-$('reset').addEventListener('click',()=>{s=structuredClone(SAMPLE);s.plan={};save();syncForm();drawPlan();drawBars();drawTable();render()});
+function snap(){const c=structuredClone(s);delete c._def;delete c._defAt;delete c.updatedAt;return c}
+function showDef(){const has=!!s._def;$('reset').textContent=has?'Reset to my defaults':'Reset to sample';
+  $('defNote').textContent=has?`Defaults saved ${new Date(s._defAt||Date.now()).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}. Reset brings the whole plan back to them`+(typeof user!=='undefined'&&user?'; they sync to your other devices.':'; sign in to sync them to your other devices.'):''}
+let resetArm=0,saveT=0;
+$('saveDef').addEventListener('click',()=>{s._def=snap();s._defAt=Date.now();save();showDef();const b=$('saveDef');b.textContent='Saved as defaults';clearTimeout(saveT);saveT=setTimeout(()=>b.textContent='Save as my defaults',1800)});
+$('reset').addEventListener('click',()=>{const b=$('reset');
+  if(Date.now()-resetArm>3500){resetArm=Date.now();b.textContent=s._def?'Tap again to reset to defaults':'Tap again to reset to sample';setTimeout(()=>{if(Date.now()-resetArm>=3400)showDef()},3500);return}
+  resetArm=0;const d=s._def,at=s._defAt;s=structuredClone(d||SAMPLE);if(!s.plan)s.plan={};if(!s.locks)s.locks={};if(!s.gifts)s.gifts={};if(!s.schols)s.schols={};
+  if(d){s._def=d;s._defAt=at}save();syncForm();drawPlan();drawBars();drawTable();render();showDef()});
 $('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText(window.__csv);b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent='Copy table as CSV',1600)});
 const tip=$('tip');
 /* tabs */
@@ -489,14 +498,14 @@ async function loadFb(){if(fb)return fb;
   try{f=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){f=F.getFirestore(app)}
   fb={U,F,auth,f};return fb}
 const ref=()=>fb.F.doc(fb.f,'users/'+user.uid+'/data/college');
-function setSync(){const el=$('sync'),b=$('syncBtn');
+function setSync(){if(typeof showDef==='function')try{showDef()}catch(e){}const el=$('sync'),b=$('syncBtn');
   const st=fb===false?'off':!user?'off':syncState;el.dataset.st=st;
   $('syncTxt').textContent=fb===false?'Saved in this browser · cloud sync isn’t available on this page':!user?'Saved in this browser only':
     ({ok:'Synced',saving:'Saving…',syncing:'Syncing…',offline:'Offline · changes sync when you’re back online',denied:'Sync blocked by database rules',error:'Sync problem · your changes are safe in this browser'}[syncState]||'Synced')+' · '+(user.email||'');
   b.hidden=fb===false;b.textContent=user?'Sign out':'Sign in to sync'}
 function syncErr(e){syncState=e&&e.code==='permission-denied'?'denied':'error';setSync()}
 function applyRemote(r){try{const n=JSON.parse(r.state);if(!n||!n.kids)return;s=n;if(!s.plan)s.plan={};if(!s.locks)s.locks={};if(!s.gifts)s.gifts={};if(!s.schols)s.schols={};s.updatedAt=r.updatedAt;
-  try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}syncForm();drawPlan();drawBars();drawTable();render()}catch(e){}}
+  try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}syncForm();drawPlan();drawBars();drawTable();render();showDef()}catch(e){}}
 function push(){return fb.F.setDoc(ref(),{state:JSON.stringify(s),updatedAt:s.updatedAt||Date.now(),v:1})}
 function queuePush(){if(!user||!fb)return;clearTimeout(pushT);syncState='saving';setSync();
   pushT=setTimeout(()=>{push().then(()=>{syncState='ok';setSync()}).catch(syncErr)},800)}
@@ -525,7 +534,7 @@ $('authDlg').addEventListener('click',e=>{if(e.target.id==='authDlg')$('authDlg'
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('authDlg').hidden=true});
 $('authf').addEventListener('submit',e=>{e.preventDefault();doAuth('in')});
 document.querySelectorAll('[data-auth]').forEach(b=>b.addEventListener('click',()=>doAuth(b.dataset.auth)));
-setTab(tab);
+setTab(tab);showDef();
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 setSync();
 loadFb().then(({U,auth})=>U.onAuthStateChanged(auth,u=>{const was=user&&user.uid;user=u;if(u&&u.uid!==was)startSync();else if(!u)stopSync();setSync()})).catch(()=>{fb=false;setSync()});

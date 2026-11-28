@@ -17,6 +17,7 @@ Open `index.html` in a browser (or the GitHub Pages site). Your inputs are saved
 - Lets you adjust the split by dragging the handle on any bar, or by editing the gift, 529 or cash cells in the year-by-year table. All views stay in sync.
 - Optionally keeps $4,000 of tuition per student per year out of the 529 draw so it can count toward the American Opportunity Tax Credit, with the phase-out by filing status and MAGI.
 - Can move a finished child's leftover 529 to the sibling.
+- **Save as my defaults** stores the current plan as your own starting point (synced when signed in); Reset returns to it instead of the sample. Your numbers are never written into this public repo.
 - Copies the year-by-year table to the clipboard as CSV.
 
 ## Install on a phone
