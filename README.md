@@ -10,6 +10,7 @@ Open `index.html` in a browser (or the GitHub Pages site). Your inputs are saved
 - Grows costs with an inflation rate and 529 balances with an expected return.
 - Draws the 529s with one of three strategies: **Spread evenly** (balance ÷ years remaining), **529 first**, or **Your plan** (you set the cash for each year).
 - Shows cash required per student and per year (both students combined), the peak year, and the 529 balance left after each year.
+- In years when both kids are enrolled, lets you fix the combined cash total: change one child's cash and the other's adjusts to keep the total.
 - Lets you adjust the split by dragging the handle on any bar, or by editing the gift, 529 or cash cells in the year-by-year table. All views stay in sync.
 - Optionally keeps $4,000 of tuition per student per year out of the 529 draw so it can count toward the American Opportunity Tax Credit, with the phase-out by filing status and MAGI.
 - Can move a finished child's leftover 529 to the sibling.

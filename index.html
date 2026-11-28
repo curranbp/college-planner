@@ -71,8 +71,12 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .sl::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:38px;margin-top:3px;border-radius:6px;background:#fff;border:2px solid #0b1433;box-shadow:0 1px 6px #0009}
 .sl::-moz-range-thumb{width:10px;height:36px;border-radius:6px;background:#fff;border:2px solid #0b1433;box-shadow:0 1px 6px #0009}
 .sl:focus-visible{outline:none}.sl:focus-visible::-webkit-slider-thumb{background:var(--hi)}.sl:focus-visible::-moz-range-thumb{background:var(--hi)}
-.ysum{display:flex;justify-content:flex-end;gap:12px;align-items:baseline;padding:4px 0 10px;margin-left:62px;border-top:1px dashed var(--line);font-size:14px;color:var(--mute)}
-.ysum b{font:800 18px "Red Hat Display",sans-serif;color:var(--hi);white-space:nowrap}
+.ysum{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 12px;align-items:center;padding:6px 0 10px;margin-left:62px;border-top:1px dashed var(--line);font-size:14px;color:var(--mute)}
+.ysum b{font:600 13px "Red Hat Text",sans-serif;color:var(--hi);white-space:nowrap}
+.ysum .lkl{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px;min-height:44px;cursor:pointer}
+.ysum .lkl input{width:20px;min-height:20px;accent-color:var(--hi)}
+.ysum .yt{width:130px;font:800 18px "Red Hat Display",sans-serif;color:var(--hi);text-align:right;min-height:40px;padding:4px 8px}
+.ysum.on .yt{border-color:var(--hi)}
 .drag{font-size:13px;color:var(--mute);margin:-4px 0 8px}
 .yr .tot{text-align:right;font-size:14px;white-space:nowrap;line-height:1.3}
 .yr:hover{background:#16224f}
@@ -206,7 +210,7 @@ const SAMPLE={base:2026,infl:4,ret529:5,strategy:'spread',roll:true,aotc:true,fi
 let s;
 try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!s||!s.kids)s=structuredClone(SAMPLE);
-if(!s.plan)s.plan={};if(s.strategy==='cash')s.strategy='spread';if(!s.gifts)s.gifts={};
+if(!s.plan)s.plan={};if(!s.locks)s.locks={};if(s.strategy==='cash')s.strategy='spread';if(!s.gifts)s.gifts={};
 const save=()=>{s.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}queuePush()};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -238,7 +242,7 @@ function drawBars(){
   const R=sim(s.strategy);let last=null;
   const row=(y,i,first)=>{const id=y+'_'+i;return `<div class="yr${first?'':' cont'}" data-k="${y}-${i}"><div class="y">${first?y:''}<span class="who" id="bn_${id}"></span></div><div class="track"><div class="segs" id="bs_${id}"><i class="f"></i><i class="c"></i><i class="a"></i><i class="g"></i></div><input type="range" class="sl" id="sl_${id}" data-k="${y}-${i}" min="0" step="250" aria-label="Cash for ${esc(s.kids[i].name||'child')} in ${y}"></div><div class="tot"><span id="bc_${id}"></span><span class="who" id="bb_${id}"></span></div></div>`};
   $('bars').innerHTML=R.rows.filter(r=>r.per.some(p=>p)).map(r=>{const ks=r.per.map((p,i)=>p?i:-1).filter(i=>i>=0);
-    return ks.map((i,j)=>row(r.y,i,j===0)).join('')+(ks.length>1?`<div class="ysum"><span>${r.y} total cash, both students</span><b id="ys_${r.y}"></b></div>`:'')}).join('');
+    return ks.map((i,j)=>row(r.y,i,j===0)).join('')+(ks.length>1?`<div class="ysum" id="ysr_${r.y}"><span>${r.y} total cash, both students</span><label class="lkl"><input type="checkbox" class="lk" id="lk_${r.y}" data-y="${r.y}">Fix total</label><input type="number" class="yt" id="yt_${r.y}" data-y="${r.y}" step="500" min="0" aria-label="${r.y} total cash for both students"><b id="ys_${r.y}"></b></div>`:'')}).join('');
 }
 function drawTable(){
   const R=sim(s.strategy),n=s.kids.length,cols=1+n*4+2+n;
@@ -249,7 +253,16 @@ function drawTable(){
     return `<tr>${t}</tr>`}).join('')}</tbody>`;
 }
 function seedCustom(){if(s.strategy==='custom')return;const R=sim(s.strategy);s.plan={};R.rows.forEach(r=>r.per.forEach((p,i)=>{if(p)s.plan[r.y+'-'+i]=Math.round(p.pc)}));s.strategy='custom';drawPlan()}
-function fillFrom(st){const R=sim(st);s.plan={};R.rows.forEach(r=>r.per.forEach((p,i)=>{if(p)s.plan[r.y+'-'+i]=Math.round(p.pc)}));save();drawPlan();render()}
+function enforceLock(y,keep){const L=s.locks[y];if(L==null)return;const r=sim('custom').rows[y-s.base];if(!r)return;
+  const ks=r.per.map((p,i)=>p?i:-1).filter(i=>i>=0);if(ks.length<2)return;const [a,b]=ks;
+  if(keep!=null){const i=keep,j=i===a?b:a,ni=r.per[i].net,nj=r.per[j].net;
+    let vi=Math.max(0,Math.min(+s.plan[y+'-'+i]||0,L,ni));const vj=Math.max(0,Math.min(L-vi,nj));vi=Math.min(ni,Math.max(0,L-vj));
+    s.plan[y+'-'+i]=Math.round(vi);s.plan[y+'-'+j]=Math.round(vj);return}
+  const na=r.per[a].net,nb=r.per[b].net,pa=r.per[a].planned||0,pb=r.per[b].planned||0;
+  let va=Math.min(pa+pb>0?L*pa/(pa+pb):L/2,na);const vb=Math.max(0,Math.min(L-va,nb));va=Math.min(na,Math.max(0,L-vb));
+  s.plan[y+'-'+a]=Math.round(va);s.plan[y+'-'+b]=Math.round(vb)}
+const enforceAll=()=>Object.keys(s.locks).forEach(y=>enforceLock(+y,null));
+function fillFrom(st){const R=sim(st);s.plan={};R.rows.forEach(r=>r.per.forEach((p,i)=>{if(p)s.plan[r.y+'-'+i]=Math.round(p.pc)}));enforceAll();save();drawPlan();render()}
 function phase(){const [lo,hi]=s.filing==='mfj'?[160000,180000]:[80000,90000];return Math.max(0,Math.min(1,(hi-s.magi)/(hi-lo)))}
 function credit(b){return Math.min(2000,b)+0.25*Math.max(0,Math.min(b,4000)-2000)}
 
@@ -300,7 +313,9 @@ function render(){
   $('headsub').textContent=`Peak year ${T.peakY}–${String(T.peakY+1).slice(2)}: ${fmt(T.peak)}.`+(T.cred>0.5?` About ${fmt(T.cred)} in tax credits comes back at tax time.`:'')+(T.left>0.5?` ${fmt(T.left)} stays in the 529s.`:'')+' Future dollars.';
   $('kpis').innerHTML=[['Total cost',T.cost],['From 529s',T.p529],['Cash required',T.pcash],['Family gifts',T.gift],['Tax credits',T.cred],['529 left over',T.left]].map(([l,v])=>`<div class="k"><small>${l}</small><b>${fk(v)}</b></div>`).join('');
   const mx=Math.max(1,...R.rows.flatMap(r=>r.per.map(p=>p?p.cost:0))),act=document.activeElement;
-  R.rows.forEach(r=>{const e=$('ys_'+r.y);if(e)e.textContent=fmt(r.cash)});
+  R.rows.forEach(r=>{const row=$('ysr_'+r.y);if(!row)return;const L=s.locks[r.y],on=L!=null;row.classList.toggle('on',on);$('lk_'+r.y).checked=on;
+    const yt=$('yt_'+r.y);if(act!==yt)yt.value=Math.round(on?L:r.cash);
+    $('ys_'+r.y).textContent=on&&Math.abs(r.cash-L)>0.5?`actual ${fmt(r.cash)}: a 529 ran out`:'';});
   R.rows.forEach(r=>r.per.forEach((p,i)=>{if(!p)return;const id=r.y+'_'+i,sg=$('bs_'+id);if(!sg)return;
     const w=v=>v>0.5?(v/mx*100)+'%':'0',[fe,c,a,g]=sg.children;
     fe.style.width=w(p.gift);c.style.width=w(p.pc);a.style.width=w(p.d);g.style.width=w(p.gap);
@@ -335,9 +350,11 @@ function render(){
 document.addEventListener('input',e=>{
   const t=e.target;if(!t.id||t.id==='fillAll')return;
   if(t.classList.contains('ti')){const [y,i]=t.dataset.k.split('-').map(Number),p=window.__R.map[y].per[i];if(t.dataset.t!=='g')seedCustom();
-    const v=Math.max(0,+t.value||0);if(t.dataset.t==='g')s.gifts[t.dataset.k]=v;else s.plan[t.dataset.k]=t.dataset.t==='c'?v:Math.max(0,p.net-v);save();render();return}
-  if(t.classList.contains('sl')){seedCustom();s.plan[t.dataset.k]=+t.value;save();render();return}
-  if(t.dataset.p){s.plan[t.dataset.p]=Math.max(0,+t.value||0);save();render();return}
+    const v=Math.max(0,+t.value||0);if(t.dataset.t==='g')s.gifts[t.dataset.k]=v;else{s.plan[t.dataset.k]=t.dataset.t==='c'?v:Math.max(0,p.net-v);enforceLock(y,i)}save();render();return}
+  if(t.classList.contains('sl')){seedCustom();s.plan[t.dataset.k]=+t.value;const [y,i]=t.dataset.k.split('-').map(Number);enforceLock(y,i);save();render();return}
+  if(t.dataset.p){s.plan[t.dataset.p]=Math.max(0,+t.value||0);const [y,i]=t.dataset.p.split('-').map(Number);enforceLock(y,i);save();render();return}
+  if(t.classList.contains('lk')){const y=+t.dataset.y;if(t.checked){seedCustom();s.locks[y]=Math.round(window.__R.map[y].cash);enforceLock(y,null)}else delete s.locks[y];save();render();return}
+  if(t.classList.contains('yt')){const y=+t.dataset.y;seedCustom();s.locks[y]=Math.max(0,+t.value||0);enforceLock(y,null);save();render();return}
   if(t.dataset.k!==undefined){const k=s.kids[+t.dataset.k];k[t.dataset.f]=t.type==='number'?(+t.value||0):t.value}
   else if(t.type==='checkbox')s[t.id]=t.checked;
   else if(t.id in s)s[t.id]=t.type==='number'?(+t.value||0):t.value;
@@ -349,7 +366,7 @@ document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',(
   save();drawPlan();render()}));
 document.querySelectorAll('[data-from]').forEach(b=>b.addEventListener('click',()=>fillFrom(b.dataset.from)));
 $('applyAll').addEventListener('click',()=>{const v=+$('fillAll').value;if(!(v>=0)||$('fillAll').value==='')return;
-  const R=sim('custom');R.rows.forEach(r=>r.per.forEach((p,i)=>{if(p)s.plan[r.y+'-'+i]=v}));save();drawPlan();render()});
+  const R=sim('custom');R.rows.forEach(r=>r.per.forEach((p,i)=>{if(p)s.plan[r.y+'-'+i]=v}));enforceAll();save();drawPlan();render()});
 $('reset').addEventListener('click',()=>{s=structuredClone(SAMPLE);s.plan={};save();syncForm();drawPlan();drawBars();drawTable();render()});
 $('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText(window.__csv);b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent='Copy table as CSV',1600)});
 const tip=$('tip');
@@ -381,7 +398,7 @@ function setSync(){const el=$('sync'),b=$('syncBtn');
     ({ok:'Synced',saving:'Saving…',syncing:'Syncing…',offline:'Offline · changes sync when you’re back online',denied:'Sync blocked by database rules',error:'Sync problem · your changes are safe in this browser'}[syncState]||'Synced')+' · '+(user.email||'');
   b.hidden=fb===false;b.textContent=user?'Sign out':'Sign in to sync'}
 function syncErr(e){syncState=e&&e.code==='permission-denied'?'denied':'error';setSync()}
-function applyRemote(r){try{const n=JSON.parse(r.state);if(!n||!n.kids)return;s=n;if(!s.plan)s.plan={};if(!s.gifts)s.gifts={};s.updatedAt=r.updatedAt;
+function applyRemote(r){try{const n=JSON.parse(r.state);if(!n||!n.kids)return;s=n;if(!s.plan)s.plan={};if(!s.locks)s.locks={};if(!s.gifts)s.gifts={};s.updatedAt=r.updatedAt;
   try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}syncForm();drawPlan();drawBars();drawTable();render()}catch(e){}}
 function push(){return fb.F.setDoc(ref(),{state:JSON.stringify(s),updatedAt:s.updatedAt||Date.now(),v:1})}
 function queuePush(){if(!user||!fb)return;clearTimeout(pushT);syncState='saving';setSync();
