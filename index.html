@@ -199,6 +199,7 @@ td.tot{color:var(--hi);font-weight:600}
 <section class="band" style="padding-top:0"><div class="wrap">
   <h2>Year by year</h2>
   <p class="drag" style="margin:0 0 10px">Edit any scholarship, family gift, "from 529" or "from cash" amount. The other one adjusts to cover that year's bill, and the bars, balances and totals update with it.</p>
+  <p class="drag" style="margin:-4px 0 10px">529 start = last year's end + a year of growth + this year's contribution. 529 end = start − from 529. In a child's last year, any leftover moves to the sibling (shown as → name).</p>
   <div class="scroll"><table class="stack" id="tbl"></table></div>
 </div></section>
 
@@ -271,7 +272,7 @@ function drawBars(){
     return ks.map((i,j)=>row(r.y,i,j===0)).join('')+(ks.length>1?`<div class="ysum" id="ysr_${r.y}"><span>${r.y} total cash, both students</span><label class="lkl"><input type="checkbox" class="lk" id="lk_${r.y}" data-y="${r.y}">Fix total</label><input type="number" class="yt" id="yt_${r.y}" data-y="${r.y}" step="500" min="0" aria-label="${r.y} total cash for both students"><b id="ys_${r.y}"></b></div>`:'')}).join('');
 }
 function drawTable(){
-  const R=sim(s.strategy),n=s.kids.length,cols=1+n*5+2+n;
+  const R=sim(s.strategy),n=s.kids.length,cols=1+n*5+2+2*n;
   $('tbl').innerHTML=`<thead><tr id="thr"></tr></thead><tbody>${R.rows.map(r=>{let t=`<td>${r.y}</td>`;
     r.per.forEach((p,i)=>{const id=r.y+'_'+i,nm=esc(s.kids[i].name||'child');
       t+=p?`<td id="t_${r.y}_${1+i*5}"></td><td><input class="ti s" type="number" step="500" min="0" id="is_${id}" data-t="s" data-k="${r.y}-${i}" aria-label="${nm} scholarship in ${r.y}"></td><td><input class="ti f" type="number" step="500" min="0" id="if_${id}" data-t="g" data-k="${r.y}-${i}" aria-label="${nm} family gift in ${r.y}"></td><td><input class="ti a" type="number" step="500" min="0" id="ia_${id}" data-t="a" data-k="${r.y}-${i}" aria-label="${nm} from 529 in ${r.y}"></td><td><input class="ti c" type="number" step="500" min="0" id="ic_${id}" data-t="c" data-k="${r.y}-${i}" aria-label="${nm} from cash in ${r.y}"></td>`:'<td></td><td></td><td></td><td></td><td></td>'});
@@ -302,7 +303,7 @@ function sim(strategy){
   const rows=[];const T={cost:0,p529:0,pcash:0,gap:0,cred:0,gift:0,sch:0,peak:0,peakY:0};
   for(let y=+s.base;y<=last;y++){
     kids.forEach(k=>{if(y<=k.contribEnd)k.b+= +k.contrib});
-    const r={y,per:[],bal:[]};
+    const r={y,per:[],bal:[],start:kids.map(k=>k.b),grow:kids.map(k=>k.gr||0),moved:kids.map(()=>0)};
     kids.forEach((k,i)=>{
       const e=enr(k,y);if(!e){r.per[i]=null;return}
       const gr=e.ph==='grad',f=g**(y-s.base),tu=(gr?+k.gradTuition:+k.tuition)*f,cost=tu+(gr?+k.gradRoom:+k.room)*f,idx=gr?99:e.idx;
@@ -325,9 +326,9 @@ function sim(strategy){
     });
     {const gp=r.per.filter(p=>p&&p.grad),base=gp.reduce((a,p)=>a+Math.min(p.tuN,p.cost-p.schol-p.d),0);
      if(base>0&&ph>0){const llc=0.2*Math.min(10000,base)*ph;gp.forEach(p=>{const c=llc*Math.min(p.tuN,p.cost-p.schol-p.d)/base;p.cr=c;T.cred+=c})}}
-    if(s.roll)kids.forEach((k,i)=>{const o=kids[1-i];if(y===k.end&&o&&o.end>y&&k.b>0){o.b+=k.b;k.b=0}});
     r.bal=kids.map(k=>k.b);
-    kids.forEach(k=>{k.b*=1+s.ret529/100});
+    if(s.roll)kids.forEach((k,i)=>{const o=kids[1-i];if(y===k.end&&o&&o.end>y&&k.b>0.5){r.moved[i]=k.b;o.b+=k.b;k.b=0}});
+    kids.forEach(k=>{k.gr=k.b*s.ret529/100;k.b+=k.gr});
     r.cash=r.per.reduce((a,p)=>a+(p?p.pc:0),0);if(r.cash>T.peak){T.peak=r.cash;T.peakY=r.y}
     rows.push(r);
   }
@@ -356,14 +357,14 @@ function render(){
     const sl=$('sl_'+id);sl.max=Math.round(p.net);sl.style.width=(p.net/mx*100)+'%';{const pre=p.schol+p.gift,nseg=(p.schol>0.5)+(p.gift>0.5);sl.style.left=pre>0.5?`calc(${pre/mx*100}% + ${nseg*2}px)`:'0'}
     if(act!==sl)sl.value=Math.round(s.strategy==='custom'?p.planned:p.pc);
     $('bn_'+id).textContent=(s.kids[i].name||'Child')+(p.grad?' · grad':'');
-    $('bc_'+id).textContent='cash '+fk(p.pc);$('bb_'+id).textContent='529 left '+fk(r.bal[i]);
+    $('bc_'+id).textContent='cash '+fk(p.pc);$('bb_'+id).textContent='529 left '+fk(r.bal[i])+(r.moved[i]?' → '+(s.kids[1-i].name||'sibling'):'');
     const inp=$('p_'+id);if(inp&&act!==inp)inp.value=Math.round(p.planned);
   }));
   $('cmp').innerHTML=[['spread','Spread evenly'],['first','529 first'],['custom','Your plan']].map(([k,l])=>{const t=sim(k).T;
     return `<tr class="${k===s.strategy?'on':''}"><td>${l}${k===s.strategy?' (selected)':''}</td><td>${fk(t.p529)}</td><td>${fk(t.pcash)}</td><td>${fk(t.peak)} (${t.peakY})</td><td>${fk(t.cred)}</td><td>${fk(t.left)}</td></tr>`}).join('');
-  const head=['Year',...names.flatMap(n=>[n+' cost',n+' scholarship',n+' family gift',n+' from 529',n+' from cash']),'Total cash (all students)','Credit earned',...names.map(n=>n+' 529 end')];
+  const head=['Year',...names.flatMap(n=>[n+' cost',n+' scholarship',n+' family gift',n+' from 529',n+' from cash']),'Total cash (all students)','Credit earned',...names.flatMap(n=>[n+' 529 start',n+' 529 end'])];
   const body=R.rows.map(r=>{const g=r.cash,cr=r.per.reduce((a,p)=>a+(p?p.cr:0),0);
-    return [r.y,...r.per.flatMap(p=>p?[p.cost,p.schol,p.gift,p.d,p.pc]:['','','','','']),g,cr,...r.bal]});
+    return [r.y,...r.per.flatMap(p=>p?[p.cost,p.schol,p.gift,p.d,p.pc]:['','','','','']),g,cr,...r.start.flatMap((v,i)=>[v,r.bal[i]])]});
   window.__csv=[head,...body.map(b=>b.map(v=>typeof v==='number'?Math.round(v):v))].map(x=>x.join(',')).join('\n');
   $('thr').innerHTML=head.map(x=>`<th>${x}</th>`).join('');
   document.querySelectorAll('#tbl td[data-l]').forEach(td=>delete td.dataset.l);
@@ -372,6 +373,7 @@ function render(){
     if(inKid&&kc>0){const el=$(['','is_','if_','ia_','ic_'][kc]+r.y+'_'+ki);if(el&&act!==el)el.value=Math.round(v);return}
     const el=$('t_'+r.y+'_'+c);if(!el)return;
     el.textContent=v===''?'':Math.abs(v)<0.5?'—':fmt(v);el.className=c===1+names.length*5?'tot':'';});});
+  R.rows.forEach(r=>r.moved.forEach((m,i)=>{if(m>0.5){const el=$('t_'+r.y+'_'+(1+names.length*5+3+2*i));if(el)el.textContent=fmt(r.bal[i])+' → '+names[1-i]}}));
   if(s.strategy==='custom')R.rows.forEach(r=>r.per.forEach((p,i)=>{const e=$('pe_'+r.y+'_'+i);if(!p||!e)return;
     const low=s.aotc&&p.reserve>0&&(p.cost-p.schol-p.d)<p.reserve-0.5;
     e.className=low||p.pc>p.planned+0.5?'warn':'';
@@ -407,7 +409,7 @@ const tip=$('tip');
 $('bars').addEventListener('mousemove',e=>{
   const row=e.target.closest('.yr');if(!row){tip.style.display='none';return}
   const [y,k]=row.dataset.k.split('-').map(Number),r=window.__R.map[y],p=r&&r.per[k];if(!p){tip.style.display='none';return}
-  tip.innerHTML=`<b>${window.__names[k]}${p.grad?' (grad school)':''}, ${y}–${String(y+1).slice(2)}</b><br>Bill ${fmt(p.cost)}${p.schol>0.5?'<br>Scholarship '+fmt(p.schol):''}${p.gift>0.5?'<br>Family gift '+fmt(p.gift):''}<br>Cash ${fmt(p.pc)} · 529 ${fmt(p.d)}${p.gap>0.5?' · gap '+fmt(p.gap):''}<br>529 left after: ${fmt(r.bal[k])}${p.cr>0?'<br>Tax credit earned '+fmt(p.cr):''}`;
+  tip.innerHTML=`<b>${window.__names[k]}${p.grad?' (grad school)':''}, ${y}–${String(y+1).slice(2)}</b><br>Bill ${fmt(p.cost)}${p.schol>0.5?'<br>Scholarship '+fmt(p.schol):''}${p.gift>0.5?'<br>Family gift '+fmt(p.gift):''}<br>Cash ${fmt(p.pc)} · 529 ${fmt(p.d)}${p.gap>0.5?' · gap '+fmt(p.gap):''}<br>529 left after: ${fmt(r.bal[k])}${p.cr>0?'<br>Tax credit earned '+fmt(p.cr):''}<br>529 start ${fmt(r.start[k])} (growth ${fmt(r.grow[k])})${r.moved[k]>0.5?'<br>Leftover '+fmt(r.moved[k])+' moves to '+window.__names[1-k]:''}`;
   tip.style.display='block';
   const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8);tip.style.left=x+'px';tip.style.top=(e.clientY+14)+'px';
 });
