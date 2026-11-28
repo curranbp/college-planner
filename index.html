@@ -101,6 +101,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin:4px 0 14px}
 .tabs button{font:600 15px "Red Hat Text",sans-serif;min-height:44px;padding:8px 14px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);cursor:pointer;margin-bottom:-1px}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--hi)}
+.ktabs{margin:-6px 0 14px}
 .tabs button:focus-visible{outline:3px solid var(--hi);outline-offset:-3px}
 .fig{position:relative;min-height:380px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .lfind{margin:0 0 10px;font-size:15px}
@@ -264,10 +265,15 @@ const HINTS={spread:'Each 529 pays its balance ÷ years left, so it lands near z
 
 const GF=[['gradStart','Grad school starts','number'],['gradYears','Years of grad school','number'],['gradTuition','Grad tuition & fees / yr (today $)','number'],['gradRoom','Grad living, books / yr','number'],['gradSchol','Grad scholarship / yr (fixed $)','number']];
 const KF=[['name','Name','text'],['start','Starts college (fall)','number'],['years','Years of school','number'],['tuition','Tuition & fees / yr (today $)','number'],['room','Room, board, books / yr','number'],['bal','529 balance now','number'],['contrib','529 contribution / yr','number'],['contribEnd','Contribute through year','number'],['schol','Scholarship / yr (fixed $)','number'],['gift','Family gift / yr toward tuition (today $)','number']];
+let kidTab=0;try{kidTab=+localStorage.getItem(KEY+'.kid')||0}catch(e){}
+const kidLabel=i=>(s.kids[i].name||'').trim()||'Child '+(i+1);
+function setKid(i){kidTab=i;document.querySelectorAll('[data-kt]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.kt===i));
+  s.kids.forEach((k,j)=>{const p=$('kp'+j);if(p)p.hidden=j!==i});try{localStorage.setItem(KEY+'.kid',i)}catch(e){}}
 function drawKids(){
-  $('kids').innerHTML=s.kids.map((k,i)=>{return `<div class="panel"><h3><i class="sw" style="background:${i?'var(--mute)':'var(--ink)'};border-radius:50%"></i>Child ${i+1}</h3><div class="f">${
+  if(kidTab>=s.kids.length)kidTab=0;
+  $('kids').innerHTML=`<div class="panel"><div class="tabs ktabs" role="tablist" aria-label="Children">${s.kids.map((k,i)=>`<button role="tab" id="kt${i}" data-kt="${i}" aria-controls="kp${i}" aria-selected="${i===kidTab}">${esc(kidLabel(i))}</button>`).join('')}</div>`+s.kids.map((k,i)=>{return `<div role="tabpanel" id="kp${i}" aria-labelledby="kt${i}" ${i===kidTab?'':'hidden'}><div class="f">${
     KF.map(fld).join('')}<label class="chk full"><input type="checkbox" id="k${i}_grad" data-k="${i}" data-f="grad" ${k.grad?'checked':''}> Add grad school</label>${k.grad?GF.map(fld).join(''):''}</div></div>`;
-    function fld([f,l,t]){return `<label><span>${l}</span><input id="k${i}_${f}" data-k="${i}" data-f="${f}" type="${t}" ${t==='number'?'step="'+(['start','years','contribEnd','gradStart','gradYears'].includes(f)?1:500)+'"':''} value="${esc(k[f]??'')}"></label>`}}).join('');
+    function fld([f,l,t]){return `<label><span>${l}</span><input id="k${i}_${f}" data-k="${i}" data-f="${f}" type="${t}" ${t==='number'?'step="'+(['start','years','contribEnd','gradStart','gradYears'].includes(f)?1:500)+'"':''} value="${esc(k[f]??'')}"></label>`}}).join('')+'</div>';
 }
 function syncForm(){
   for(const id of ['infl','base','ret529','magi'])$(id).value=s[id];
@@ -413,6 +419,7 @@ document.addEventListener('input',e=>{
   else if(t.type==='checkbox')s[t.id]=t.checked;
   else if(t.id in s)s[t.id]=t.type==='number'?(+t.value||0):t.value;
   else return;
+  if(t.dataset.f==='name'){const b=$('kt'+t.dataset.k);if(b)b.textContent=kidLabel(+t.dataset.k)}
   save();if(['start','years','name','gradStart','gradYears'].includes(t.dataset.f)||t.id==='base'){drawPlan();drawBars();drawTable()}render();
 });
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const was=s.strategy;s.strategy=b.dataset.s;
@@ -432,11 +439,13 @@ $('reset').addEventListener('click',()=>{const b=$('reset');
   if(d){s._def=d;s._defAt=at}save();syncForm();drawPlan();drawBars();drawTable();render();showDef()});
 $('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText(window.__csv);b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent='Copy table as CSV',1600)});
 const tip=$('tip');
+$('kids').addEventListener('click',e=>{const b=e.target.closest('[data-kt]');if(b)setKid(+b.dataset.kt)});
+$('kids').addEventListener('keydown',e=>{if(!e.target.closest('[data-kt]'))return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=s.kids.length,i=(kidTab+(e.key==='ArrowRight'?1:n-1))%n;setKid(i);$('kt'+i).focus()}});
 /* tabs */
 let tab='bars';try{tab=localStorage.getItem(KEY+'.tab')||'bars'}catch(e){}
-function setTab(t){tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+function setTab(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
   $('tab-bars').hidden=t!=='bars';$('tab-line').hidden=t!=='line';try{localStorage.setItem(KEY+'.tab',t)}catch(e){}if(t==='line')drawLine()}
-document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
 $('tb-bars').parentElement.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){setTab(tab==='bars'?'line':'bars');$('tb-'+tab).focus()}});
 /* line charts */
 function niceMax(v){if(v<=0)return 1000;const e=10**Math.floor(Math.log10(v)),m=v/e;return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*e}

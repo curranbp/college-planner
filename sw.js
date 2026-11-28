@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app so it opens with no signal.
 // Bump VERSION whenever the app files change.
-const VERSION = 'v9';
+const VERSION = 'v10';
 const CACHE = 'college-planner-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'favicon-64.png'];
 
