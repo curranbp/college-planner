@@ -7,6 +7,7 @@ Open `index.html` in a browser (or the GitHub Pages site). Your inputs are saved
 ## What it does
 
 - Takes each child's start year, years of school, tuition, room and board, 529 balance, ongoing 529 contributions and a yearly family gift.
+- Optional grad school per child (start year, years, tuition and living costs), paid from cash, 529 or gifts like undergrad years, with the Lifetime Learning Credit in place of the AOTC.
 - Grows costs with an inflation rate and 529 balances with an expected return.
 - Draws the 529s with one of three strategies: **Spread evenly** (balance ÷ years remaining), **529 first**, or **Your plan** (you set the cash for each year).
 - Shows cash required per student and per year (both students combined), the peak year, and the 529 balance left after each year.
