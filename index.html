@@ -93,6 +93,14 @@ td.tot{color:var(--hi);font-weight:600}
 .rules p{margin:6px 0 0}
 .rules h3{color:var(--ink)}
 .bar2{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.sync{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:14px;font-size:14px;color:var(--mute)}
+.sync .dot{width:9px;height:9px;border-radius:50%;background:var(--mute);flex:none}
+.sync[data-st=ok] .dot{background:var(--a529)}.sync[data-st=saving] .dot,.sync[data-st=syncing] .dot{background:var(--hi)}.sync[data-st=error] .dot,.sync[data-st=denied] .dot{background:#ff8a76}
+.dlg{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:20}
+.dlg[hidden]{display:none}
+.dbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(420px,100%);display:grid;gap:12px}
+.err{color:#ff8a76;font-size:14px;margin:0;min-height:1.2em}
+.btn.pri{background:var(--a529);border-color:var(--a529);color:#04161a}
 .btn{font:600 14px "Red Hat Text",sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#0b1433;color:var(--ink);cursor:pointer}
 .note{font-size:13px;color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.yr{grid-template-columns:40px minmax(0,1fr) 96px;gap:8px}}
@@ -104,6 +112,7 @@ td.tot{color:var(--hi);font-weight:600}
 <header class="band" style="padding-bottom:8px"><div class="wrap">
   <h1>Paying for two kids in college: cash vs. 529</h1>
   <p class="lede">Set each child's start year, costs, 529 balance and any family gifts, choose how you draw the 529s, and see how much cash you'll need for each school year.</p>
+  <div class="sync" id="sync" data-st="off"><i class="dot"></i><span id="syncTxt">Saved in this browser</span><button class="btn sm" id="syncBtn" hidden></button></div>
 </div></header>
 
 <main class="band" style="padding-top:20px"><div class="wrap grid">
@@ -157,7 +166,7 @@ td.tot{color:var(--hi);font-weight:600}
     <div id="bars"></div>
     <h2 style="margin-top:28px">Same inputs, each strategy</h2>
     <div class="scroll"><table class="cmp"><thead><tr><th>Strategy</th><th>From 529</th><th>Cash required</th><th>Peak year</th><th>Tax credits</th><th>529 left</th></tr></thead><tbody id="cmp"></tbody></table></div>
-    <p class="note">Sample figures are pre-filled; replace them with yours. Your inputs are remembered in this browser.</p>
+    <p class="note">Sample figures are pre-filled; replace them with yours. Your inputs are saved in this browser, and on every device once you sign in to sync.</p>
   </section>
 </div></main>
 
@@ -179,6 +188,14 @@ td.tot{color:var(--hi);font-weight:600}
   <p class="note" style="margin-top:18px">A planning model, not tax or financial advice. Returns are assumed constant; scholarships and state tax rules aren't modelled.</p>
 </div></section>
 <div class="tip" id="tip"></div>
+<div class="dlg" id="authDlg" hidden><form class="dbox" id="authf" autocomplete="on">
+  <h2 style="margin:0">Sign in to sync</h2>
+  <p class="hint" style="margin:0">Use the same account on every device and your plan follows you. If you already use your training log, the same email and password work here.</p>
+  <label><span>Email</span><input type="email" id="aemail" autocomplete="username" required></label>
+  <label><span>Password</span><input type="password" id="apass" autocomplete="current-password" minlength="6"></label>
+  <p class="err" id="aerr" role="status"></p>
+  <div class="bar2" style="margin:0"><button type="submit" class="btn pri">Sign in</button><button type="button" class="btn" data-auth="new">Create account</button><button type="button" class="btn" data-auth="reset">Forgot password</button><button type="button" class="btn" id="aclose">Cancel</button></div>
+</form></div>
 
 <script>
 {
@@ -190,7 +207,7 @@ let s;
 try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!s||!s.kids)s=structuredClone(SAMPLE);
 if(!s.plan)s.plan={};if(s.strategy==='cash')s.strategy='spread';if(!s.gifts)s.gifts={};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+const save=()=>{s.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}queuePush()};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(n<0?'−':'')+'$'+Math.round(Math.abs(n)).toLocaleString('en-US');
@@ -347,6 +364,55 @@ $('bars').addEventListener('mouseleave',()=>tip.style.display='none');
 document.addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('ti'))return;render();
   const [y,i]=t.dataset.k.split('-').map(Number),p=window.__R.map[y].per[i];t.value=Math.round(t.dataset.t==='c'?p.pc:t.dataset.t==='g'?p.gift:p.d)});
 syncForm();drawPlan();drawBars();drawTable();render();
+
+/* ---------- cloud sync (Firebase, shared project with training-log) ---------- */
+const FB_CFG={apiKey:"AIzaSyDqnnooJ3GsRF-r9M2XCCfR2iK_kx0zatU",authDomain:"training-log-a7f67.firebaseapp.com",projectId:"training-log-a7f67",storageBucket:"training-log-a7f67.firebasestorage.app",messagingSenderId:"174273602164",appId:"1:174273602164:web:e8eed756117bf5523ca721"};
+const FBU='https://www.gstatic.com/firebasejs/13.2.0/';
+let fb=null,user=null,unsub=null,pushT=null,syncState='off';
+async function loadFb(){if(fb)return fb;
+  const [A,U,F]=await Promise.all([import(FBU+'firebase-app.js'),import(FBU+'firebase-auth.js'),import(FBU+'firebase-firestore.js')]);
+  const app=A.initializeApp(FB_CFG),auth=U.getAuth(app);let f;
+  try{f=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){f=F.getFirestore(app)}
+  fb={U,F,auth,f};return fb}
+const ref=()=>fb.F.doc(fb.f,'users/'+user.uid+'/data/college');
+function setSync(){const el=$('sync'),b=$('syncBtn');
+  const st=fb===false?'off':!user?'off':syncState;el.dataset.st=st;
+  $('syncTxt').textContent=fb===false?'Saved in this browser · cloud sync isn’t available on this page':!user?'Saved in this browser only':
+    ({ok:'Synced',saving:'Saving…',syncing:'Syncing…',offline:'Offline · changes sync when you’re back online',denied:'Sync blocked by database rules',error:'Sync problem · your changes are safe in this browser'}[syncState]||'Synced')+' · '+(user.email||'');
+  b.hidden=fb===false;b.textContent=user?'Sign out':'Sign in to sync'}
+function syncErr(e){syncState=e&&e.code==='permission-denied'?'denied':'error';setSync()}
+function applyRemote(r){try{const n=JSON.parse(r.state);if(!n||!n.kids)return;s=n;if(!s.plan)s.plan={};if(!s.gifts)s.gifts={};s.updatedAt=r.updatedAt;
+  try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}syncForm();drawPlan();drawBars();drawTable();render()}catch(e){}}
+function push(){return fb.F.setDoc(ref(),{state:JSON.stringify(s),updatedAt:s.updatedAt||Date.now(),v:1})}
+function queuePush(){if(!user||!fb)return;clearTimeout(pushT);syncState='saving';setSync();
+  pushT=setTimeout(()=>{push().then(()=>{syncState='ok';setSync()}).catch(syncErr)},800)}
+async function startSync(){const {F}=fb;syncState='syncing';setSync();
+  try{const d=await F.getDoc(ref()),r=d.exists()?d.data():null;
+    if(r&&(r.updatedAt||0)>(s.updatedAt||0))applyRemote(r);
+    else if(!r||(s.updatedAt||0)>(r.updatedAt||0)){if(!s.updatedAt)s.updatedAt=Date.now();await push()}
+    syncState='ok';setSync();
+    unsub=F.onSnapshot(ref(),{includeMetadataChanges:true},d=>{if(!d.exists())return;const r=d.data(),m=d.metadata;
+      if(!m.hasPendingWrites&&(r.updatedAt||0)>(s.updatedAt||0))applyRemote(r);
+      syncState=m.hasPendingWrites?'saving':m.fromCache&&!navigator.onLine?'offline':'ok';setSync()},syncErr);
+  }catch(e){syncErr(e)}}
+function stopSync(){if(unsub){try{unsub()}catch(e){}}unsub=null;syncState='off';setSync()}
+function authMsg(e){const c=(e&&e.code)||'';return {'auth/invalid-credential':'Email or password is wrong.','auth/wrong-password':'Email or password is wrong.','auth/user-not-found':'No account with that email. Try Create account.','auth/email-already-in-use':'That email already has an account. Sign in instead.','auth/weak-password':'Use at least 6 characters.','auth/invalid-email':'That email doesn’t look right.','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/network-request-failed':'Couldn’t reach the sync service. Check your connection.'}[c]||'Something went wrong. Try again.'}
+async function doAuth(kind){const em=$('aemail').value.trim(),pw=$('apass').value;$('aerr').textContent='';
+  if(!em){$('aerr').textContent='Enter your email.';return}
+  if(kind!=='reset'&&pw.length<6){$('aerr').textContent='Enter your password (at least 6 characters).';return}
+  try{const {U,auth}=await loadFb();
+    if(kind==='reset'){await U.sendPasswordResetEmail(auth,em);$('aerr').textContent='Reset email sent. Check your inbox.';return}
+    if(kind==='new')await U.createUserWithEmailAndPassword(auth,em,pw);else await U.signInWithEmailAndPassword(auth,em,pw);
+    $('authDlg').hidden=true;$('apass').value=''}
+  catch(e){$('aerr').textContent=fb===false?'Couldn’t reach the sync service.':authMsg(e)}}
+$('syncBtn').addEventListener('click',()=>{if(user&&fb){fb.U.signOut(fb.auth)}else{$('authDlg').hidden=false;setTimeout(()=>$('aemail').focus(),50)}});
+$('aclose').addEventListener('click',()=>{$('authDlg').hidden=true});
+$('authDlg').addEventListener('click',e=>{if(e.target.id==='authDlg')$('authDlg').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('authDlg').hidden=true});
+$('authf').addEventListener('submit',e=>{e.preventDefault();doAuth('in')});
+document.querySelectorAll('[data-auth]').forEach(b=>b.addEventListener('click',()=>doAuth(b.dataset.auth)));
+setSync();
+loadFb().then(({U,auth})=>U.onAuthStateChanged(auth,u=>{const was=user&&user.uid;user=u;if(u&&u.uid!==was)startSync();else if(!u)stopSync();setSync()})).catch(()=>{fb=false;setSync()});
 }
 </script>
 </body>

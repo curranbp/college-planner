@@ -2,7 +2,7 @@
 
 A single-page tool for planning how much cash you'll need to put two kids through college when they start in different years, and how to split each year's bill between cash, 529 plans and family gifts.
 
-Open `index.html` in a browser. Everything runs locally, and your inputs are saved in that browser's local storage.
+Open `index.html` in a browser (or the GitHub Pages site). Your inputs are saved in that browser, and sync across devices when you sign in.
 
 ## What it does
 
@@ -14,6 +14,10 @@ Open `index.html` in a browser. Everything runs locally, and your inputs are sav
 - Optionally keeps $4,000 of tuition per student per year out of the 529 draw so it can count toward the American Opportunity Tax Credit, with the phase-out by filing status and MAGI.
 - Can move a finished child's leftover 529 to the sibling.
 - Copies the year-by-year table to the clipboard as CSV.
+
+## Cloud sync
+
+Sign in with the **Sign in to sync** button under the title to sync your plan across devices. It uses the same Firebase project as [training-log](https://github.com/curranbp/training-log), so the same email and password work for both. The plan is stored as one document at `users/{uid}/data/college`. When two devices disagree, the most recent edit wins. Sync only works from a web address Firebase allows (such as `curranbp.github.io`), not from a file opened straight off your computer.
 
 ## Notes
 
